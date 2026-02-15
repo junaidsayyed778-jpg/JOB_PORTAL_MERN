@@ -254,7 +254,7 @@ const Register = () => {
         <div className="container mx-auto max-w-4xl bg-white p-6 rounded-lg shadow-gray-400 shadow-lg">
           <div className="text-center mb-6">
             <h3 className="text-2xl font-semibold text-black">
-              HONOR <span className="text-teal-400 font-bold"> FREELANCE</span>{" "}
+              JOB <span className="text-teal-400 font-bold"> JUNCTION</span>{" "}
               <br />
               create a new account
             </h3>

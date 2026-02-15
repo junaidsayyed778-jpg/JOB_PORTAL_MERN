@@ -54,12 +54,11 @@ const userSlice = createSlice({
       state.error = action.payload;
       state.message = null;
     },
-    fetchUserRequest(state, action) {
-      state.loading = true;
-      state.isAuthenticated = false;
-      state.user = {};
-      state.error = null;
-    },
+   fetchUserRequest(state) {
+  state.loading = true;
+  state.error = null;
+},
+
     fetchUserSuccess(state, action) {
       state.loading = false;
       state.isAuthenticated = true;
@@ -148,27 +147,17 @@ export const login = (data) => async (dispatch) => {
 export const getUser = () => async (dispatch) => {
   dispatch(userSlice.actions.fetchUserRequest());
   try {
-    const response = await axios.get(`${BASE_URL}/v1/user/getuser`, {
-      withCredentials: true,
-    });
+    const response = await axios.get(
+      `${BASE_URL}/v1/user/getuser`,
+      { withCredentials: true }
+    );
 
     dispatch(userSlice.actions.fetchUserSuccess(response.data.user));
-    dispatch(userSlice.actions.clearAllErrors());
-
   } catch (error) {
-    // Only dispatch error if it's not a 401 (Unauthorized)
-    if (error.response?.status !== 401) {
-      dispatch(
-        userSlice.actions.fetchUserFailed(
-          error.response?.data?.message || "An error occurred"
-        )
-      );
-    } else {
-      // Optionally dispatch a different action if user is unauthenticated
-      dispatch(userSlice.actions.fetchUserFailed(null)); // No error message
-    }
+    dispatch(userSlice.actions.fetchUserFailed(null));
   }
 };
+
 
 //For Logout
 export const logout = () => async (dispatch) => {

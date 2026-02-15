@@ -42,7 +42,7 @@ const Navbar = () => {
           {/* Logo */}
           <div className="logo">
             <h1 className="text-2xl font-bold">
-              HONOR <span className="text-teal-500">FREELANCE</span>
+           JOB <span className="text-teal-500">JUNCTION</span>
             </h1>
           </div>
 
@@ -112,14 +112,14 @@ const Navbar = () => {
                 <>
                   <li>
                    <Link to="/login">
-                    <Button className="bg-emerald-500 font-bold hover:bg-emerald-600 text-white rounded-full px-5 py-2 shadow-md transition-transform hover:scale-105">
+                    <Button className="bg-teal-500 font-bold hover:bg-teal-600 text-white rounded-full px-5 py-2 shadow-md transition-transform hover:scale-105">
                       Login
                     </Button>
                   </Link>
                   </li>
                   <li>
                     <Link to="/register">
-                    <Button className="bg-indigo-500 hover:bg-indigo-600 font-bold text-white rounded-full px-5 py-2 shadow-md transition-transform hover:scale-105">
+                    <Button className="bg-teal-500 hover:bg-teal-600 font-bold text-white rounded-full px-5 py-2 shadow-md transition-transform hover:scale-105">
                       Sign Up
                     </Button>
                   </Link>

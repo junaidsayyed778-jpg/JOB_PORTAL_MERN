@@ -70,16 +70,16 @@ const Login = () => {
         <div
           className="hidden lg:flex relative h-full min-h-[30rem]"
           style={{
-            backgroundImage: `url('/img/bg5.jpg')`,
+            backgroundImage: `url('/img/bgImg.jfif')`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
           }}
         >
           <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-purple-900/40 to-transparent"></div>
-          <div className="relative z-10 flex flex-col justify-center items-center text-center text-white p-8 space-y-6 w-full">
+          <div className="relative z-10 flex flex-col justify-center items-center text-center text-indigo-500 p-8 space-y-6 w-full">
             <h2 className="text-3xl md:text-4xl font-bold leading-tight">
-              Honor Freelance
+            JOB JUNCTION
             </h2>
             <p className="text-lg md:text-xl max-w-md leading-relaxed">
               Welcome to the future of freelance hiring. Connect, collaborate, and create with the best professionals. 🚀

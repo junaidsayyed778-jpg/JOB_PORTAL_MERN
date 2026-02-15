@@ -24,23 +24,6 @@ config({ path: "./.env" });
 const allowedOrigins = [
   process.env.FRONTEND_URL,
   "http://localhost:5173",
-  "http://localhost:7777",
-  "https://localhost:7777",
-  "http://localhost:7778",
-  "https://localhost:7778",
-  "http://honorfreelance.aiztsinfotech.com",
-  "http://honorfreelance.com:7778",
-  "https://honorfreelance.com:7778",
-  "http://www.honorfreelance.com:7778",
-  "https://www.honorfreelance.com:7778",
-  "http://honorfreelance.com:7777",
-  "https://honorfreelance.com:7777",
-  "http://www.honorfreelance.com:7777",
-  "https://www.honorfreelance.com:7777",
-  "http://honorfreelance.com",
-  "https://honorfreelance.com",
-  "http://www.honorfreelance.com",
-  "https://www.honorfreelance.com"
 ];
 
 

@@ -1,310 +1,346 @@
-// PostApplication.jsx
-import React, { useEffect, useState } from "react";
-import {
-  clearAllApplicationErrors,
-  postApplication,
-  resetApplicationSlice,
-} from "@/store/slices/applicationSlice";
-import { useSelector, useDispatch } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
-import { fetchSingleJob } from "@/store/slices/jobSlice";
-import { IoMdCash } from "react-icons/io";
-import { FaToolbox, FaUser, FaEnvelope, FaPhone, FaFileAlt } from "react-icons/fa";
-import { FaLocationDot } from "react-icons/fa6";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import { useParams, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button"; // Shadcn UI Button
+import { Input } from "@/components/ui/input"; // Shadcn UI Input
+import { Textarea } from "@/components/ui/textarea"; // Shadcn UI Textarea
+import { Label } from "@/components/ui/label"; // Shadcn UI Label
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"; // Shadcn UI Alert
+import { Loader2 } from "lucide-react"; // Spinner icon
 
 const PostApplication = () => {
-  const { singleJob } = useSelector((state) => state.jobs);
-  const { isAuthenticated, user } = useSelector((state) => state.user);
-  const { loading, error, message } = useSelector((state) => state.applications);
   const { jobId } = useParams();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [coverLetter, setCoverLetter] = useState("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    coverLetter: "",
+  });
+
   const [resume, setResume] = useState(null);
-  const [resumePreview, setResumePreview] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
-  // Generic parser for string content (supports " .", ",", or newline)
-  const parseContent = (content) => {
-    if (Array.isArray(content)) return content;
-    if (typeof content !== 'string') return [];
-    return content
-      .split(/ \.|,|\n/g) // Handle multiple delimiters
-      .map(item => item.trim())
-      .filter(Boolean);
-  };
+  // State for job details
+  const [jobDetails, setJobDetails] = useState(null);
+  const [fetchingJob, setFetchingJob] = useState(true);
 
-  // Extract job details safely
-  const qualifications = parseContent(singleJob?.qualifications);
-  const responsibilities = parseContent(singleJob?.responsibilities);
-  const requiredSkills = parseContent(singleJob?.requiredSkill);
-
-  // Handle offers
-  const offeredBenefits = [];
-  if (singleJob?.offers?.accommodation) offeredBenefits.push("Accommodation Provided");
-  if (singleJob?.offers?.food) offeredBenefits.push("Food Provided");
-  if (singleJob?.offers?.travel) offeredBenefits.push("Travel Covered");
-
-  // Resume handler
-  const resumeHandler = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setResume(file);
-      setResumePreview(URL.createObjectURL(file));
-    }
-  };
-
-  // Form submission
-  const handlePostApplications = (e) => {
-    e.preventDefault();
-
-    if (!name || !email || !phone || !address || !coverLetter) {
-      toast.error("All fields are required.");
-      return;
-    }
-
-    if (!jobId) {
-      toast.error("Job ID is missing.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("name", name);
-    formData.append("email", email);
-    formData.append("phone", phone);
-    formData.append("address", address);
-    formData.append("coverLetter", coverLetter);
-    if (resume) {
-      formData.append("resume", resume);
-    }
-
-    dispatch(postApplication({ formData, jobId }));
-  };
-
-  // Populate user data and fetch job
+  // Fetch job details
   useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      setEmail(user.email || "");
-      setPhone(user.phone || "");
-      setAddress(user.address || "");
-      setCoverLetter(user.coverLetter || "");
-      setResumePreview(user.resume?.url || "");
-    }
-
-    if (error) {
-      toast.error(error);
-      dispatch(clearAllApplicationErrors());
-    }
-
-    if (message) {
-      toast.success(message);
-      if (message.toLowerCase().includes("application submitted")) {
-        setTimeout(() => navigate("/jobs"), 2000);
+    const fetchJobDetails = async () => {
+      try {
+        const response = await axios.get(
+          `http://localhost:5000/api/v1/job/get/${jobId}`,
+          { withCredentials: true }
+        );
+        setJobDetails(response.data.job);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to fetch job details.");
+      } finally {
+        setFetchingJob(false);
       }
-      dispatch(resetApplicationSlice());
+    };
+
+    fetchJobDetails();
+  }, [jobId]);
+
+  // Handle input change
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  // Handle file change
+  const handleFileChange = (e) => {
+    setResume(e.target.files[0]);
+  };
+
+  // Submit form
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (!resume) {
+      setError("Please upload your resume.");
+      return;
     }
 
-    dispatch(fetchSingleJob(jobId));
-  }, [dispatch, error, message, jobId, user, navigate]);
+    try {
+      setLoading(true);
+
+      const data = new FormData();
+      data.append("name", formData.name);
+      data.append("email", formData.email);
+      data.append("phone", formData.phone);
+      data.append("address", formData.address);
+      data.append("coverLetter", formData.coverLetter);
+      data.append("resume", resume);
+
+      const response = await axios.post(
+        `http://localhost:5000/api/v1/application/apply/${jobId}`,
+        data,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          withCredentials: true, // IMPORTANT for auth cookie
+        }
+      );
+
+      setSuccess(response.data.message);
+      setLoading(false);
+
+      // Redirect after 2 seconds
+      setTimeout(() => {
+        navigate("/dashboard/my-applications");
+      }, 2000);
+    } catch (err) {
+      setLoading(false);
+      setError(err.response?.data?.message || "Something went wrong.");
+    }
+  };
 
   return (
-    <section className="bg-gray-50 min-h-screen py-8 px-4">
-      <div className="max-w-7xl mx-auto bg-white shadow-xl rounded-lg overflow-hidden">
-        
-        {/* Top: Candidate Info */}
-        {isAuthenticated && user?.role === "Job Seeker" && (
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border-b">
-            <h2 className="text-xl font-bold text-gray-800 mb-3 flex items-center">
-              <FaUser className="mr-2 text-blue-600" /> Your Information
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-              <div className="flex items-center space-x-2 text-gray-700">
-                <FaUser /> <span><strong>Name:</strong> {name}</span>
-              </div>
-              <div className="flex items-center space-x-2 text-gray-700">
-                <FaEnvelope /> <span><strong>Email:</strong> {email}</span>
-              </div>
-              <div className="flex items-center space-x-2 text-gray-700">
-                <FaPhone /> <span><strong>Phone:</strong> {phone}</span>
-              </div>
-              <div className="flex items-center space-x-2 text-gray-700">
-                <FaFileAlt /> <span><strong>Location:</strong> {address || "Not set"}</span>
-              </div>
-            </div>
-          </div>
-        )}
+    <div className="container mx-auto px-4 py-8 max-w-3xl">
+      {/* Header */}
+      <h1 className="text-2xl font-bold text-center mb-6">Apply for This Job</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
-          
-          {/* Left: Application Form */}
-          <div className="space-y-8">
-            <h3 className="text-3xl font-bold text-gray-800">Apply for This Job</h3>
+      {/* Error or Success Alerts */}
+      {error && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {success && (
+        <Alert variant="success" className="mb-6">
+          <AlertTitle>Success</AlertTitle>
+          <AlertDescription>{success}</AlertDescription>
+        </Alert>
+      )}
 
-            <form onSubmit={handlePostApplications} className="space-y-6">
-              
-              {/* Cover Letter */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Cover Letter
-                </label>
-                <textarea
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                  rows="5"
-                  className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  placeholder="Tell us why you're a great fit for this role..."
-                />
-              </div>
-
-              {/* Resume Upload */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Upload Resume (PDF or DOCX)
-                </label>
-                <div className="mt-1 flex items-center space-x-4">
-                  <label className="cursor-pointer w-full">
-                    <div className="flex items-center justify-center px-4 py-3 border border-dashed border-gray-400 rounded-md hover:bg-gray-50 transition">
-                      <span className="text-gray-600">
-                        {resume ? `Selected: ${resume.name}` : "Choose a file..."}
-                      </span>
-                    </div>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx"
-                      onChange={resumeHandler}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-                {resumePreview && (
-                  <a
-                    href={resumePreview}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 underline text-sm inline-block mt-1"
-                  >
-                    Preview Resume
-                  </a>
-                )}
-              </div>z
-
-              {/* Submit Button */}
-              {!isAuthenticated ? (
-                <div className="flex justify-end mt-6">
-                  <Link
-                    to="/register"
-                    className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-md hover:from-green-600 hover:to-emerald-700 focus:outline-none"
-                  >
-                    Create Account to Apply
-                  </Link>
-                </div>
-              ) : user?.role === "Job Seeker" ? (
-                <div className="flex justify-end mt-6">
-                  <button
-                    type="submit"
-                    className="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold rounded-md hover:from-blue-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-                    disabled={loading}
-                  >
-                    {loading ? "Submitting..." : "Submit Application"}
-                  </button>
-                </div>
-              ) : (
-                <p className="text-red-500">Only Job Seekers can apply.</p>
-              )}
-            </form>
-          </div>
-
-          {/* Right: Job Details */}
-          <div className="space-y-6">
-            <header className="bg-blue-50 p-6 rounded-lg shadow-sm">
-              <h3 className="text-2xl font-bold text-gray-800">
-                {singleJob?.title || "Loading..."}
-              </h3>
-              <p className="text-green-600 font-semibold text-lg mt-1">{singleJob?.salary}/yr</p>
-              {singleJob?.personalWebsite && (
-                <Link
-                  to={singleJob.personalWebsite.url}
-                  target="_blank"
-                  className="text-blue-600 hover:underline text-sm"
-                >
-                  {singleJob.personalWebsite.title}
-                </Link>
-              )}
-            </header>
-
-            {/* Job Info Badges */}
-           {singleJob?.salary !== undefined && singleJob?.salary !== null && singleJob?.salary !== "" && (
-  <div className="flex items-center space-x-3 text-gray-700">
-    <IoMdCash className="text-green-500" size={20} />
-    <span>
-      <strong>Salary:</strong>{" "}
-      {singleJob.salary}/year
-    </span>
-  </div>
-)}
-
-            {/* Job Details */}
-            <div className="border-t pt-6 space-y-6">
-              <section>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Introduction</h4>
-                <p className="text-gray-700 leading-relaxed">{singleJob?.introduction}</p>
-              </section>
-
-              {qualifications.length > 0 && (
-                <section>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Qualifications</h4>
-                  <ul className="list-disc pl-5 space-y-1 text-gray-700 ml-2">
-                    {qualifications.map((q, i) => (
-                      <li key={i} className="text-sm">{q}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {responsibilities.length > 0 && (
-                <section>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Responsibilities</h4>
-                  <ul className="list-disc pl-5 space-y-1 text-gray-700 ml-2">
-                    {responsibilities.map((r, i) => (
-                      <li key={i} className="text-sm">{r}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {requiredSkills.length > 0 && (
-                <section>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Required Skills</h4>
-                  <ul className="list-disc pl-5 space-y-1 text-gray-700 ml-2">
-                    {requiredSkills.map((skill, i) => (
-                      <li key={i} className="text-sm">{skill}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {offeredBenefits.length > 0 && (
-                <section>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">We Offer</h4>
-                  <ul className="list-disc pl-5 space-y-1 text-gray-700 ml-2">
-                    {offeredBenefits.map((benefit, i) => (
-                      <li key={i} className="text-sm">{benefit}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </div>
-          </div>
+      {/* Job Details Section */}
+      {fetchingJob ? (
+        <div className="flex justify-center items-center h-32">
+          <Loader2 className="animate-spin h-6 w-6 text-gray-500" />
         </div>
-      </div>
-    </section>
+      ) : jobDetails ? (
+        <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 mb-8">
+          {/* Title */}
+          <h2 className="text-lg font-bold text-gray-900 mb-2">{jobDetails.title}</h2>
+
+          {/* Company */}
+          <p className="text-sm text-gray-700 mb-2">{jobDetails.companyName}</p>
+
+          {/* Location */}
+          <p className="text-sm text-indigo-600 flex items-center gap-1 mb-2">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-4 w-4 opacity-70"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            {Array.isArray(jobDetails.location)
+              ? jobDetails.location.filter(Boolean).join(", ")
+              : typeof jobDetails.location === "string"
+              ? jobDetails.location
+                  .split(",")
+                  .map((l) => l.trim())
+                  .filter(Boolean)
+                  .join(", ")
+              : "Location not specified"}
+          </p>
+
+          {/* Salary */}
+          {jobDetails.salary?.trim() && (
+            <p className="text-sm text-gray-700 mb-2">
+              💰 <span className="font-semibold text-gray-800">Salary:</span>{" "}
+              {jobDetails.salary}
+            </p>
+          )}
+
+          {/* Skills */}
+          {jobDetails.requiredSkill && (
+            <div className="flex flex-wrap gap-1 mb-3">
+              <p className="text-sm font-medium text-gray-800 mb-1">Skills Required:</p>
+              {(() => {
+                let skillArray = [];
+                const skill = jobDetails.requiredSkill;
+                if (typeof skill === "string") {
+                  skillArray = skill
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                } else if (Array.isArray(skill)) {
+                  skillArray = skill.map(String).filter(Boolean);
+                } else if (skill && typeof skill.toString === "function") {
+                  skillArray = [skill.toString().trim()];
+                }
+                return (
+                  <>
+                    {skillArray.slice(0, 4).map((s, i) => (
+                      <span
+                        key={i}
+                        className="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded-full border border-indigo-100"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                    {skillArray.length > 4 && (
+                      <span className="text-xs text-gray-500">+{skillArray.length - 4}</span>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Job Description */}
+          {jobDetails.description && (
+            <div className="mb-3">
+              <p className="text-sm font-medium text-gray-800 mb-1">Job Description:</p>
+              <p className="text-sm text-gray-700 line-clamp-4">{jobDetails.description}</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="text-center text-gray-500">
+          Job details could not be loaded.
+        </div>
+      )}
+
+      {/* Application Form */}
+      <form onSubmit={handleSubmit} encType="multipart/form-data" className="space-y-4">
+        {/* Name Field */}
+        <div>
+          <Label htmlFor="name" className="block mb-2">
+            Full Name
+          </Label>
+          <Input
+            id="name"
+            name="name"
+            placeholder="Enter your full name"
+            value={formData.name}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        {/* Email Field */}
+        <div>
+          <Label htmlFor="email" className="block mb-2">
+            Email Address
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            name="email"
+            placeholder="Enter your email address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        {/* Phone Field */}
+        <div>
+          <Label htmlFor="phone" className="block mb-2">
+            Phone Number
+          </Label>
+          <Input
+            id="phone"
+            type="text"
+            name="phone"
+            placeholder="Enter your phone number"
+            value={formData.phone}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        {/* Address Field */}
+        <div>
+          <Label htmlFor="address" className="block mb-2">
+            Address
+          </Label>
+          <Input
+            id="address"
+            type="text"
+            name="address"
+            placeholder="Enter your address"
+            value={formData.address}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        {/* Cover Letter Field */}
+        <div>
+          <Label htmlFor="coverLetter" className="block mb-2">
+            Cover Letter
+          </Label>
+          <Textarea
+            id="coverLetter"
+            name="coverLetter"
+            placeholder="Write your cover letter here..."
+            value={formData.coverLetter}
+            onChange={handleChange}
+            rows={5}
+            required
+          />
+        </div>
+
+        {/* Resume Upload Field */}
+        <div>
+          <Label htmlFor="resume" className="block mb-2">
+            Upload Resume
+          </Label>
+          <Input
+            id="resume"
+            type="file"
+            accept=".pdf,.doc,.docx"
+            onChange={handleFileChange}
+            required
+          />
+        </div>
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...
+            </>
+          ) : (
+            "Submit Application"
+          )}
+        </Button>
+      </form>
+    </div>
   );
 };
 

@@ -69,7 +69,7 @@ const Banner = () => {
         >
           Welcome to{" "}
           <span className="text-teal-300 font-extrabold">
-            HONOR FREELANCE
+          JOB JUNCTION
           </span>
         </h1>
 

@@ -30,7 +30,7 @@ const EasyToUseSection = () => {
           Easy to Use, Designed for You
         </h2>
         <p className="mt-4 text-gray-600 text-lg">
-          Whether you're a job seeker or an recruiter, Honor Freelance makes the process effortless.
+          Whether you're a job seeker or an recruiter, Job Junction makes the process effortless.
         </p>
       </div>
 

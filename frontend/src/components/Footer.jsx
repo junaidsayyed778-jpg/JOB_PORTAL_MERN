@@ -11,7 +11,7 @@ const Footer = () => {
         <div>
           <Link to='/admin/adminlogin'>
           <h1 className="text-2xl font-extrabold">
-              HONOR <span className="text-teal-400">FREELANCE</span>
+                JOB<span className="text-teal-400"> JUNCTION</span>
             </h1></Link>
           <p className="text-sm text-gray-400">
             Your trusted job portal connecting talented individuals with top companies across India.
@@ -42,16 +42,14 @@ const Footer = () => {
         <div>
           <h3 className="text-lg font-semibold mb-3 text-white">Follow Us</h3>
           <div className="flex space-x-4 text-xl">
-            <a href="#" className="hover:text-blue-500"><FaFacebookF /></a>
-            <a href="#" className="hover:text-gray-400"><FaXTwitter /></a>
-            <a href="#" className="hover:text-pink-500"><FaInstagram /></a>
+            <a href="https://www.instagram.com/_sayyed_junaid_/" className="hover:text-pink-500"><FaInstagram /></a>
           </div>
         </div>
       </div>
 
       {/* Bottom */}
       <div className="mt-10 text-center text-sm text-white border-t border-gray-700 pt-6">
-        &copy; {new Date().getFullYear()} AIZTS-Infotech.. All rights reserved.
+        &copy; {new Date().getFullYear()} JUNAID-SAYYED. All rights reserved.
       </div>
     </footer>
   );
